@@ -1,0 +1,1012 @@
+
+
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>لوحة تحكم متجر الألعاب</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="admin.css">
+    
+    <!-- إضافة Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/11.4.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/11.4.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/11.4.0/firebase-database-compat.js"></script>
+</head>
+<body>
+    <!-- شاشة التحميل -->
+    <div class="loading-screen" id="adminLoadingScreen">
+        <div class="loader">
+            <div class="coin">⚙️</div>
+            <h2>لوحة التحكم</h2>
+            <p>جاري تحميل البيانات...</p>
+        </div>
+    </div>
+
+    <!-- شاشة تسجيل دخول الأدمن -->
+    <div class="admin-login" id="adminLoginScreen">
+        <div class="login-container">
+            <div class="login-header">
+                <i class="fas fa-lock"></i>
+                <h2>لوحة تحكم الأدمن</h2>
+                <p>يرجى تسجيل الدخول للوصول للوحة التحكم</p>
+            </div>
+            
+            <form id="adminLoginForm">
+                <div class="form-group">
+                    <label for="adminEmail"><i class="fas fa-envelope"></i> البريد الإلكتروني</label>
+                    <input type="email" id="adminEmail" required placeholder="admin@example.com">
+                </div>
+                
+                <div class="form-group">
+                    <label for="adminPassword"><i class="fas fa-lock"></i> كلمة المرور</label>
+                    <input type="password" id="adminPassword" required placeholder="••••••••">
+                </div>
+                
+                <button type="submit" class="btn btn-primary btn-block">
+                    <i class="fas fa-sign-in-alt"></i>
+                    تسجيل الدخول
+                </button>
+            </form>
+            
+            <div class="login-footer">
+                <p>العودة إلى <a href="index.html">الموقع الرئيسي</a></p>
+            </div>
+        </div>
+    </div>
+
+    <!-- الواجهة الرئيسية للأدمن -->
+    <div class="admin-dashboard" id="adminDashboard" style="display: none;">
+        <!-- الهيدر -->
+        <header class="admin-header">
+            <div class="container">
+                <div class="admin-navbar">
+                    <div class="admin-logo">
+                        <h1><i class="fas fa-crown"></i> لوحة التحكم</h1>
+                        <div class="admin-user-info">
+                            <span id="adminUserName">مرحباً، أدمن</span>
+                            <small id="adminUserEmail">admin@store.com</small>
+                        </div>
+                    </div>
+                    
+                    <div class="admin-controls">
+                        <button class="btn btn-primary" onclick="refreshAllData()">
+                            <i class="fas fa-sync-alt"></i>
+                            تحديث
+                        </button>
+                        <button class="btn btn-outline" onclick="exportToExcel()">
+                            <i class="fas fa-download"></i>
+                            تصدير
+                        </button>
+                        <button class="btn btn-danger" onclick="adminLogout()">
+                            <i class="fas fa-sign-out-alt"></i>
+                            تسجيل الخروج
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- التنقل -->
+        <nav class="admin-navigation">
+            <div class="container">
+                <div class="admin-tabs" id="adminTabs">
+                    <button class="admin-tab active" data-tab="dashboard">
+                        <i class="fas fa-tachometer-alt"></i>
+                        الرئيسية
+                    </button>
+                    <button class="admin-tab" data-tab="users">
+                        <i class="fas fa-users"></i>
+                        المستخدمين
+                    </button>
+                    <button class="admin-tab" data-tab="orders">
+                        <i class="fas fa-shopping-cart"></i>
+                        الطلبات
+                    </button>
+                    <button class="admin-tab" data-tab="deposits">
+                        <i class="fas fa-wallet"></i>
+                        طلبات الشحن
+                    </button>
+                    <button class="admin-tab" data-tab="transactions">
+                        <i class="fas fa-exchange-alt"></i>
+                        المعاملات
+                    </button>
+                    <button class="admin-tab" data-tab="products">
+    <i class="fas fa-box-open"></i>
+    المنتجات
+</button>
+
+<!-- في قسم التنقل، أضف تبويب الإشعارات بعد تبويب المنتجات -->
+<button class="admin-tab" data-tab="notifications">
+    <i class="fas fa-bell"></i>
+    الإشعارات
+</button>
+                    <button class="admin-tab" data-tab="settings">
+                        <i class="fas fa-cog"></i>
+                        الإعدادات
+                    </button>
+                </div>
+            </div>
+        </nav>
+
+        <!-- المحتوى الرئيسي -->
+        <main class="admin-content">
+            <div class="container">
+                <!-- لوحة التحكم -->
+                <div class="tab-content active" id="dashboard">
+                    <div class="admin-stats">
+                        <div class="stat-card">
+                            <div class="stat-icon">
+                                <i class="fas fa-users"></i>
+                            </div>
+                            <div class="stat-info">
+                                <span class="stat-value" id="totalUsers">0</span>
+                                <span class="stat-label">إجمالي المستخدمين</span>
+                            </div>
+                        </div>
+                        
+                        <div class="stat-card">
+                            <div class="stat-icon">
+                                <i class="fas fa-shopping-cart"></i>
+                            </div>
+                            <div class="stat-info">
+                                <span class="stat-value" id="totalOrders">0</span>
+                                <span class="stat-label">إجمالي الطلبات</span>
+                            </div>
+                        </div>
+                        
+                        <div class="stat-card">
+                            <div class="stat-icon">
+                                <i class="fas fa-wallet"></i>
+                            </div>
+                            <div class="stat-info">
+                                <span class="stat-value">$<span id="totalDeposits">0</span></span>
+                                <span class="stat-label">إجمالي الشحنات</span>
+                            </div>
+                        </div>
+                        
+                        <div class="stat-card">
+                            <div class="stat-icon">
+                                <i class="fas fa-money-bill-wave"></i>
+                            </div>
+                            <div class="stat-info">
+                                <span class="stat-value">$<span id="totalRevenue">0</span></span>
+                                <span class="stat-label">إجمالي الإيرادات</span>
+                            </div>
+                        </div>
+                        
+                        <div class="stat-card">
+                            <div class="stat-icon">
+                                <i class="fas fa-clock"></i>
+                            </div>
+                            <div class="stat-info">
+                                <span class="stat-value" id="pendingDeposits">0</span>
+                                <span class="stat-label">طلبات شحن معلقة</span>
+                            </div>
+                        </div>
+                        
+                        <div class="stat-card">
+                            <div class="stat-icon">
+                                <i class="fas fa-chart-line"></i>
+                            </div>
+                            <div class="stat-info">
+                                <span class="stat-value" id="todayOrders">0</span>
+                                <span class="stat-label">طلبات اليوم</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- الرسوم البيانية -->
+                    <div class="charts-grid">
+                        <div class="chart-container">
+                            <h3><i class="fas fa-chart-bar"></i> إحصائيات الطلبات</h3>
+                            <canvas id="ordersChart"></canvas>
+                        </div>
+                        
+                        <div class="chart-container">
+                            <h3><i class="fas fa-chart-pie"></i> توزيع الشحنات</h3>
+                            <canvas id="depositsChart"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- النشاط الأخير -->
+                    <div class="recent-activity">
+                        <h3><i class="fas fa-history"></i> النشاط الأخير</h3>
+                        <div class="activity-list" id="recentActivity">
+                            <!-- سيتم تعبئته بالبيانات -->
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- إدارة المنتجات -->
+<div class="tab-content" id="products">
+    <div class="section-header">
+        <h2><i class="fas fa-box-open"></i> إدارة المنتجات</h2>
+        <div class="section-actions">
+            <div class="search-box">
+                <input type="text" id="productSearch" placeholder="بحث عن منتج...">
+                <button class="btn btn-primary" onclick="searchProducts()">
+                    <i class="fas fa-search"></i>
+                </button>
+            </div>
+            <button class="btn btn-success" onclick="showAddProductModal()">
+                <i class="fas fa-plus"></i>
+                إضافة منتج
+            </button>
+        </div>
+    </div>
+    
+    <div class="products-grid" id="productsGrid">
+        <!-- سيتم تعبئته بالبيانات -->
+    </div>
+    
+    <div class="pagination" id="productsPagination">
+        <!-- سيتم تعبئته بالبيانات -->
+    </div>
+</div>
+
+<!-- قسم الإشعارات -->
+<div class="tab-content" id="notifications">
+    <div class="section-header">
+        <h2><i class="fas fa-bell"></i> إدارة الإشعارات</h2>
+        <div class="section-actions">
+            <button class="btn btn-success" onclick="showSendNotificationModal()">
+                <i class="fas fa-paper-plane"></i>
+                إرسال إشعار جديد
+            </button>
+        </div>
+    </div>
+    
+    <div class="notifications-container">
+        <div class="notifications-stats">
+            <h3><i class="fas fa-chart-bar"></i> إحصائيات الإشعارات</h3>
+            <div class="stats-grid">
+                <div class="stat-item">
+                    <span class="stat-label">الإشعارات المرسلة</span>
+                    <span class="stat-value" id="totalNotifications">0</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-label">المقروءة</span>
+                    <span class="stat-value" id="readNotifications">0</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-label">غير المقروءة</span>
+                    <span class="stat-value" id="unreadNotifications">0</span>
+                </div>
+            </div>
+        </div>
+        
+        <div class="notifications-list" id="notificationsList">
+            <!-- سيتم تعبئته بالبيانات -->
+        </div>
+    </div>
+</div>
+
+<!-- نافذة إرسال إشعار جديد -->
+<div class="modal" id="sendNotificationModal">
+    <div class="modal-content" style="max-width: 700px;">
+        <div class="modal-header">
+            <h3><i class="fas fa-paper-plane"></i> إرسال إشعار جديد</h3>
+            <button class="modal-close" onclick="closeModal('sendNotificationModal')">&times;</button>
+        </div>
+        <div class="modal-body">
+            <form id="sendNotificationForm">
+                <div class="form-group">
+                    <label><i class="fas fa-users"></i> نوع المستلم</label>
+                    <select id="notificationReceiverType" onchange="toggleReceiverOptions()">
+                        <option value="all">جميع المستخدمين</option>
+                        <option value="group">مجموعة محددة</option>
+                        <option value="single">مستخدم واحد</option>
+                    </select>
+                </div>
+                
+                <div id="receiverOptions" style="display: none;">
+                    <div class="form-group" id="groupSelect" style="display: none;">
+                        <label><i class="fas fa-layer-group"></i> اختر المجموعة</label>
+                        <select id="notificationGroup">
+                            <option value="verified">المستخدمون المفعلون</option>
+                            <option value="unverified">المستخدمون غير المفعلين</option>
+                            <option value="with_orders">لديهم طلبات</option>
+                            <option value="no_orders">بدون طلبات</option>
+                            <option value="balance_above_50">رصيدهم فوق 50$</option>
+                            <option value="balance_below_10">رصيدهم أقل من 10$</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group" id="userSelect" style="display: none;">
+                        <label><i class="fas fa-user"></i> اختر المستخدم</label>
+                        <div class="search-user-box">
+                            <input type="text" id="userSearchInput" placeholder="ابحث باسم المستخدم أو البريد..." 
+                                   onkeyup="searchUsersForNotification()">
+                            <div class="search-results" id="userSearchResults"></div>
+                        </div>
+                        <div id="selectedUser"></div>
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label><i class="fas fa-heading"></i> عنوان الإشعار</label>
+                    <input type="text" id="notificationTitle" required placeholder="أدخل عنوان الإشعار">
+                </div>
+                
+                <div class="form-group">
+                    <label><i class="fas fa-align-left"></i> محتوى الإشعار</label>
+                    <textarea id="notificationMessage" rows="5" required placeholder="أدخل محتوى الإشعار..."></textarea>
+                </div>
+                
+                <div class="form-group">
+                    <label><i class="fas fa-link"></i> رابط إضافي (اختياري)</label>
+                    <input type="url" id="notificationLink" placeholder="https://example.com">
+                </div>
+                
+                <div class="form-group">
+                    <label><i class="fas fa-paint-brush"></i> نوع الإشعار</label>
+                    <select id="notificationType">
+                        <option value="info">معلومات</option>
+                        <option value="success">نجاح</option>
+                        <option value="warning">تحذير</option>
+                        <option value="error">خطأ</option>
+                        <option value="promotion">عرض ترويجي</option>
+                    </select>
+                </div>
+                
+                <div class="form-group checkbox-group">
+                    <input type="checkbox" id="notificationImportant">
+                    <label for="notificationImportant">إشعار مهم (يظهر كنافذة منبثقة)</label>
+                </div>
+                
+                <div class="form-group checkbox-group">
+                    <input type="checkbox" id="notificationEmail">
+                    <label for="notificationEmail">إرسال نسخة بالبريد الإلكتروني</label>
+                </div>
+                
+                <button type="submit" class="btn btn-primary btn-block">
+                    <i class="fas fa-paper-plane"></i>
+                    إرسال الإشعار
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- تحديث نافذة إضافة منتج مع معاينة وتحديد الأسعار -->
+<div class="modal" id="addProductModal">
+    <div class="modal-content" style="max-width: 900px;">
+        <div class="modal-header">
+            <h3><i class="fas fa-box-open"></i> إضافة منتج جديد</h3>
+            <button class="modal-close" onclick="closeModal('addProductModal')">&times;</button>
+        </div>
+        <div class="modal-body">
+            <div class="product-form-container">
+                <div class="product-form-left">
+                    <form id="addProductForm">
+                        <div class="form-group">
+                            <label><i class="fas fa-heading"></i> اسم المنتج</label>
+                            <input type="text" id="productName" required placeholder="مثال: حزمة 1000 ماسة" 
+                                   oninput="updateProductPreview()">
+                        </div>
+                        
+                        <div class="form-group">
+                            <label><i class="fas fa-gamepad"></i> اللعبة</label>
+                            <select id="productGame" required onchange="updateProductPreview()">
+                                <option value="">اختر لعبة</option>
+                                <option value="Free Fire">Free Fire</option>
+                                <option value="PUBG Mobile">PUBG Mobile</option>
+                                <option value="Valorant">Valorant</option>
+                                <option value="Mobile Legends">Mobile Legends</option>
+                                <option value="Fortnite">Fortnite</option>
+                                <option value="أخرى">أخرى</option>
+                            </select>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label><i class="fas fa-tags"></i> نوع التسعير</label>
+                            <select id="productPricingType" onchange="togglePricingOptions()">
+                                <option value="all">سعر واحد للجميع</option>
+                                <option value="group">أسعار مختلفة للمجموعات</option>
+                                <option value="individual">أسعار فردية للمستخدمين</option>
+                            </select>
+                        </div>
+                        
+                        <!-- السعر الأساسي -->
+                        <div class="form-group">
+                            <label><i class="fas fa-dollar-sign"></i> السعر الأساسي ($)</label>
+                            <input type="number" id="productPrice" required min="1" step="0.01" 
+                                   placeholder="مثال: 10" oninput="updateProductPreview()">
+                        </div>
+                        
+                        <!-- خيارات الأسعار الإضافية -->
+                        <div id="pricingOptions" style="display: none;">
+                            <!-- سيتم تعبئته ديناميكياً -->
+                        </div>
+                        
+                        <div class="form-group">
+                            <label><i class="fas fa-gem"></i> عدد الماسات (اختياري)</label>
+                            <input type="number" id="productDiamonds" min="0" placeholder="مثال: 1000" 
+                                   oninput="updateProductPreview()">
+                        </div>
+                        
+                        <div class="form-group">
+                            <label><i class="fas fa-coins"></i> عدد العملات (اختياري)</label>
+                            <input type="number" id="productCoins" min="0" placeholder="مثال: 5000" 
+                                   oninput="updateProductPreview()">
+                        </div>
+                        
+                        <div class="form-group">
+                            <label><i class="fas fa-clock"></i> وقت التسليم</label>
+                            <input type="text" id="productDeliveryTime" placeholder="مثال: فوري، 5 دقائق" 
+                                   oninput="updateProductPreview()" value="فوري">
+                        </div>
+                        
+                        <div class="form-group">
+                            <label><i class="fas fa-box"></i> المخزون</label>
+                            <input type="text" id="productStock" placeholder="مثال: غير محدود أو 100" 
+                                   oninput="updateProductPreview()" value="غير محدود">
+                        </div>
+                        
+                        <div class="form-group">
+                            <label><i class="fas fa-align-left"></i> الوصف</label>
+                            <textarea id="productDescription" rows="3" placeholder="وصف المنتج..." 
+                                     oninput="updateProductPreview()"></textarea>
+                        </div>
+                        
+                        <div class="form-group checkbox-group">
+                            <input type="checkbox" id="productFeatured" onchange="updateProductPreview()">
+                            <label for="productFeatured">منتج مميز</label>
+                        </div>
+                        
+                        <button type="submit" class="btn btn-primary btn-block">
+                            <i class="fas fa-check-circle"></i>
+                            إضافة المنتج
+                        </button>
+                    </form>
+                </div>
+                
+                <div class="product-form-right">
+                    <div class="preview-section">
+                        <h4><i class="fas fa-eye"></i> معاينة المنتج</h4>
+                        <div id="productPreview" class="product-preview-card">
+                            <!-- سيتم تعبئته ديناميكياً -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<!-- في admin.html، داخل نافذة addProductModal، أضف بعد حقل الوصف: -->
+
+                <!-- إدارة المستخدمين -->
+                <div class="tab-content" id="users">
+                    <div class="section-header">
+                        <h2><i class="fas fa-users"></i> إدارة المستخدمين</h2>
+                        <div class="section-actions">
+                            <div class="search-box">
+                                <input type="text" id="userSearch" placeholder="بحث بالاسم أو البريد أو الرقم التعريفي">
+                                <button class="btn btn-primary" onclick="searchUsers()">
+                                    <i class="fas fa-search"></i>
+                                </button>
+                            </div>
+                            <button class="btn btn-success" onclick="showAddUserModal()">
+                                <i class="fas fa-user-plus"></i>
+                                إضافة مستخدم
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="table-responsive">
+                        <table class="admin-table">
+                            <thead>
+                                <tr>
+                                    <th>رقم تعريفي</th>
+                                    <th>الاسم</th>
+                                    <th>البريد</th>
+                                    <th>الهاتف</th>
+                                    <th>الرصيد</th>
+                                    <th>عدد الطلبات</th>
+                                    <th>تاريخ التسجيل</th>
+                                    <th>الحالة</th>
+                                    <th>الإجراءات</th>
+                                </tr>
+                            </thead>
+                            <tbody id="usersTableBody">
+                                <!-- سيتم تعبئته بالبيانات -->
+                            </tbody>
+                        </table>
+                    </div>
+                    
+                    <div class="pagination" id="usersPagination">
+                        <!-- سيتم تعبئته بالبيانات -->
+                    </div>
+                </div>
+
+                <!-- إدارة الطلبات -->
+                <div class="tab-content" id="orders">
+                    <div class="section-header">
+                        <h2><i class="fas fa-shopping-cart"></i> إدارة الطلبات</h2>
+                        <div class="section-actions">
+                            <select class="filter-select" id="orderFilter">
+                                <option value="all">جميع الطلبات</option>
+                                <option value="pending">قيد الانتظار</option>
+                                <option value="completed">مكتملة</option>
+                                <option value="cancelled">ملغية</option>
+                            </select>
+                            <input type="date" id="orderDateFilter" class="filter-select">
+                            <button class="btn btn-primary" onclick="filterOrders()">
+                                <i class="fas fa-filter"></i>
+                                تصفية
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="table-responsive">
+                        <table class="admin-table">
+                            <thead>
+                                <tr>
+                                    <th>رقم الطلب</th>
+                                    <th>المستخدم</th>
+                                    <th>المنتج</th>
+                                    <th>اللعبة</th>
+                                    <th>المبلغ</th>
+                                    <th>التاريخ</th>
+                                    <th>الحالة</th>
+                                    <th>الإجراءات</th>
+                                </tr>
+                            </thead>
+                            <tbody id="ordersTableBody">
+                                <!-- سيتم تعبئته بالبيانات -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- إدارة طلبات الشحن -->
+                <div class="tab-content" id="deposits">
+                    <div class="section-header">
+                        <h2><i class="fas fa-wallet"></i> إدارة طلبات الشحن</h2>
+                        <div class="section-actions">
+                            <select class="filter-select" id="depositFilter">
+                                <option value="all">جميع الطلبات</option>
+                                <option value="pending">قيد الانتظار</option>
+                                <option value="completed">مكتملة</option>
+                                <option value="cancelled">ملغية</option>
+                            </select>
+                            <button class="btn btn-primary" onclick="filterDeposits()">
+                                <i class="fas fa-filter"></i>
+                                تصفية
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="deposits-list" id="depositsList">
+                        <!-- سيتم تعبئته بالبيانات -->
+                    </div>
+                </div>
+
+                <!-- المعاملات -->
+                <div class="tab-content" id="transactions">
+                    <div class="section-header">
+                        <h2><i class="fas fa-exchange-alt"></i> سجل المعاملات</h2>
+                        <div class="section-actions">
+                            <select class="filter-select" id="transactionType">
+                                <option value="all">جميع المعاملات</option>
+                                <option value="deposit">شحن</option>
+                                <option value="withdrawal">سحب</option>
+                                <option value="purchase">شراء</option>
+                            </select>
+                            <button class="btn btn-primary" onclick="filterTransactions()">
+                                <i class="fas fa-filter"></i>
+                                تصفية
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="table-responsive">
+                        <table class="admin-table">
+                            <thead>
+                                <tr>
+                                    <th>رقم المعاملة</th>
+                                    <th>المستخدم</th>
+                                    <th>النوع</th>
+                                    <th>المبلغ</th>
+                                    <th>الطريقة</th>
+                                    <th>التاريخ</th>
+                                    <th>الحالة</th>
+                                    <th>التفاصيل</th>
+                                </tr>
+                            </thead>
+                            <tbody id="transactionsTableBody">
+                                <!-- سيتم تعبئته بالبيانات -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- الإعدادات -->
+                <div class="tab-content" id="settings">
+                    <div class="settings-grid">
+                        <div class="settings-card">
+                            <h3><i class="fas fa-sliders-h"></i> إعدادات النظام</h3>
+                            <div class="settings-form">
+                                <div class="form-group">
+                                    <label>الحد الأدنى للشحن</label>
+                                    <input type="number" id="minDeposit" value="5" min="1">
+                                </div>
+                                
+                                <div class="form-group">
+                                    <label>الحد الأقصى للشحن</label>
+                                    <input type="number" id="maxDeposit" value="1000" min="10">
+                                </div>
+                                
+                                <div class="form-group">
+                                    <label>رسوم الخدمة (%)</label>
+                                    <input type="number" id="serviceFee" value="0" min="0" max="20" step="0.1">
+                                </div>
+                                
+                                <button class="btn btn-primary" onclick="saveSettings()">
+                                    <i class="fas fa-save"></i>
+                                    حفظ الإعدادات
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <div class="settings-card">
+                            <h3><i class="fas fa-envelope"></i> إعدادات البريد</h3>
+                            <div class="settings-form">
+                                <div class="form-group">
+                                    <label>بريد الدعم</label>
+                                    <input type="email" id="supportEmail" value="support@store.com">
+                                </div>
+                                
+                                <div class="form-group">
+                                    <label>بريد الإشعارات</label>
+                                    <input type="email" id="notificationsEmail" value="notifications@store.com">
+                                </div>
+                                
+                                <button class="btn btn-primary" onclick="saveEmailSettings()">
+                                    <i class="fas fa-save"></i>
+                                    حفظ الإعدادات
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <div class="settings-card">
+                            <h3><i class="fas fa-shield-alt"></i> الأمان</h3>
+                            <div class="settings-form">
+                                <div class="form-group">
+                                    <label>تغيير كلمة مرور الأدمن</label>
+                                    <input type="password" id="newAdminPassword" placeholder="كلمة المرور الجديدة">
+                                </div>
+                                
+                                <div class="form-group">
+                                    <label>تأكيد كلمة المرور</label>
+                                    <input type="password" id="confirmAdminPassword" placeholder="تأكيد كلمة المرور">
+                                </div>
+                                
+                                <button class="btn btn-danger" onclick="changeAdminPassword()">
+                                    <i class="fas fa-key"></i>
+                                    تغيير كلمة المرور
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="system-info">
+                        <h3><i class="fas fa-info-circle"></i> معلومات النظام</h3>
+                        <div class="info-grid">
+                            <div class="info-item">
+                                <span class="info-label">إصدار النظام:</span>
+                                <span class="info-value">v1.0.0</span>
+                            </div>
+                            <div class="info-item">
+                                <span class="info-label">عدد المستخدمين:</span>
+                                <span class="info-value" id="systemUsers">0</span>
+                            </div>
+                            <div class="info-item">
+                                <span class="info-label">آخر تحديث:</span>
+                                <span class="info-value" id="lastUpdate">-</span>
+                            </div>
+                            <div class="info-item">
+                                <span class="info-label">حالة الخادم:</span>
+                                <span class="info-value status-active">نشط</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- النوافذ المنبثقة -->
+
+    <!-- نافذة تفاصيل المستخدم -->
+    <div class="modal" id="userDetailsModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3><i class="fas fa-user"></i> تفاصيل المستخدم</h3>
+                <button class="modal-close" onclick="closeModal('userDetailsModal')">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div id="userDetailsContent">
+                    <!-- سيتم تعبئته بالبيانات -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- نافذة تفاصيل الطلب -->
+    <div class="modal" id="orderDetailsModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3><i class="fas fa-shopping-cart"></i> تفاصيل الطلب</h3>
+                <button class="modal-close" onclick="closeModal('orderDetailsModal')">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div id="orderDetailsContent">
+                    <!-- سيتم تعبئته بالبيانات -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- نافذة معالجة طلب الشحن -->
+    <div class="modal" id="processDepositModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3><i class="fas fa-wallet"></i> معالجة طلب الشحن</h3>
+                <button class="modal-close" onclick="closeModal('processDepositModal')">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div id="depositProcessContent">
+                    <!-- سيتم تعبئته بالبيانات -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- نافذة إضافة مستخدم -->
+    <div class="modal" id="addUserModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3><i class="fas fa-user-plus"></i> إضافة مستخدم جديد</h3>
+                <button class="modal-close" onclick="closeModal('addUserModal')">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="addUserForm">
+                    <div class="form-group">
+                        <label><i class="fas fa-user"></i> الاسم الكامل</label>
+                        <input type="text" id="newUserName" required placeholder="أحمد محمد">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label><i class="fas fa-envelope"></i> البريد الإلكتروني</label>
+                        <input type="email" id="newUserEmail" required placeholder="example@email.com">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label><i class="fas fa-phone"></i> رقم الهاتف</label>
+                        <input type="tel" id="newUserPhone" required placeholder="05xxxxxxxx">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label><i class="fas fa-lock"></i> كلمة المرور</label>
+                        <input type="password" id="newUserPassword" required placeholder="••••••••">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label><i class="fas fa-wallet"></i> الرصيد الأولي</label>
+                        <input type="number" id="newUserBalance" value="0" min="0">
+                    </div>
+                    
+                    <button type="submit" class="btn btn-primary btn-block">
+                        <i class="fas fa-check-circle"></i>
+                        إنشاء المستخدم
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+<!-- تحديث نافذة addProductModal -->
+<div class="modal" id="addProductModal">
+    <div class="modal-content" style="max-width: 900px;">
+        <div class="modal-header">
+            <h3><i class="fas fa-box-open"></i> إضافة منتج جديد</h3>
+            <button class="modal-close" onclick="closeModal('addProductModal')">&times;</button>
+        </div>
+        <div class="modal-body">
+            <div class="product-form-container">
+                <div class="product-form-left">
+                    <form id="addProductForm">
+                        <div class="form-group">
+                            <label><i class="fas fa-heading"></i> اسم المنتج</label>
+                            <input type="text" id="productName" required placeholder="مثال: حزمة 1000 ماسة" 
+                                   oninput="updateProductPreview()">
+                        </div>
+                        
+                        <div class="form-group">
+                            <label><i class="fas fa-gamepad"></i> اللعبة</label>
+                            <select id="productGame" required onchange="updateProductPreview()">
+                                <option value="">اختر لعبة</option>
+                                <option value="Free Fire">Free Fire</option>
+                                <option value="PUBG Mobile">PUBG Mobile</option>
+                                <option value="Valorant">Valorant</option>
+                                <option value="Mobile Legends">Mobile Legends</option>
+                                <option value="Fortnite">Fortnite</option>
+                                <option value="أخرى">أخرى</option>
+                            </select>
+                        </div>
+                        
+                        <!-- قسم مواقع العرض -->
+                        <div class="form-group">
+                            <label><i class="fas fa-map-marker-alt"></i> مواقع العرض</label>
+                            <div class="location-checkboxes">
+                                <div class="checkbox-group">
+                                    <input type="checkbox" id="locationSlider" name="productLocation" value="slider" onchange="updateProductPreview()">
+                                    <label for="locationSlider">العروض اليومية (السلايدر)</label>
+                                </div>
+                                <div class="checkbox-group">
+                                    <input type="checkbox" id="locationFeatured" name="productLocation" value="featured" onchange="updateProductPreview()">
+                                    <label for="locationFeatured">العروض المميزة</label>
+                                </div>
+                                <div class="checkbox-group">
+                                    <input type="checkbox" id="locationBestSelling" name="productLocation" value="bestSelling" onchange="updateProductPreview()">
+                                    <label for="locationBestSelling">الأكثر مبيعاً</label>
+                                </div>
+                                <div class="checkbox-group">
+                                    <input type="checkbox" id="locationPopular" name="productLocation" value="popular" onchange="updateProductPreview()">
+                                    <label for="locationPopular">الألعاب الشائعة</label>
+                                </div>
+                                <div class="checkbox-group">
+                                    <input type="checkbox" id="locationAll" name="productLocation" value="all" onchange="updateProductPreview()">
+                                    <label for="locationAll">جميع المنتجات</label>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label><i class="fas fa-tags"></i> نوع التسعير</label>
+                            <select id="productPricingType" onchange="togglePricingOptions()">
+                                <option value="all">سعر واحد للجميع</option>
+                                <option value="group">أسعار مختلفة للمجموعات</option>
+                                <option value="individual">أسعار فردية للمستخدمين</option>
+                            </select>
+                        </div>
+                        
+                        <!-- باقي النموذج كما هو -->
+                        
+                    </form>
+                </div>
+                
+                <div class="product-form-right">
+                    <div class="preview-section">
+                        <h4><i class="fas fa-eye"></i> معاينة المنتج</h4>
+                        <div id="productPreview" class="product-preview-card">
+                            <!-- سيتم تعبئته ديناميكياً -->
+                        </div>
+                        
+                        <!-- إضافة قسم معاينة مواقع العرض -->
+                        <div class="locations-preview">
+                            <h5><i class="fas fa-map-marked-alt"></i> مواقع الظهور</h5>
+                            <div class="locations-tags" id="locationsPreview">
+                                <!-- سيتم تعبئته ديناميكياً -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<!-- نافذة تحرير منتج -->
+<div class="modal" id="editProductModal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3><i class="fas fa-edit"></i> تحرير المنتج</h3>
+            <button class="modal-close" onclick="closeModal('editProductModal')">&times;</button>
+        </div>
+        <div class="modal-body">
+            <form id="editProductForm">
+                <input type="hidden" id="editProductId">
+                
+                <div class="form-group">
+                    <label><i class="fas fa-heading"></i> اسم المنتج</label>
+                    <input type="text" id="editProductName" required>
+                </div>
+                <div class="form-group">
+    <label><i class="fas fa-map-marker-alt"></i> موقع العرض</label>
+    <div class="location-checkboxes">
+        <div class="checkbox-group">
+            <input type="checkbox" id="locationSlider" name="productLocation" value="slider">
+            <label for="locationSlider">العروض اليومية (السلايدر)</label>
+        </div>
+        <div class="checkbox-group">
+            <input type="checkbox" id="locationFeatured" name="productLocation" value="featured">
+            <label for="locationFeatured">العروض المميزة</label>
+        </div>
+        <div class="checkbox-group">
+            <input type="checkbox" id="locationBestSelling" name="productLocation" value="bestSelling">
+            <label for="locationBestSelling">الأكثر مبيعاً</label>
+        </div>
+        <div class="checkbox-group">
+            <input type="checkbox" id="locationPopular" name="productLocation" value="popular">
+            <label for="locationPopular">الألعاب الشائعة</label>
+        </div>
+        <div class="checkbox-group">
+            <input type="checkbox" id="locationAll" name="productLocation" value="all">
+            <label for="locationAll">جميع المنتجات</label>
+        </div>
+    </div>
+</div>
+                <div class="form-group">
+                    <label><i class="fas fa-gamepad"></i> اللعبة</label>
+                    <select id="editProductGame" required>
+                        <option value="">اختر لعبة</option>
+                        <option value="Free Fire">Free Fire</option>
+                        <option value="PUBG Mobile">PUBG Mobile</option>
+                        <option value="Valorant">Valorant</option>
+                        <option value="Mobile Legends">Mobile Legends</option>
+                        <option value="Fortnite">Fortnite</option>
+                        <option value="أخرى">أخرى</option>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label><i class="fas fa-dollar-sign"></i> السعر ($)</label>
+                    <input type="number" id="editProductPrice" required min="1" step="0.01">
+                </div>
+                
+                <div class="form-group">
+                    <label><i class="fas fa-gem"></i> عدد الماسات</label>
+                    <input type="number" id="editProductDiamonds" min="0">
+                </div>
+                
+                <div class="form-group">
+                    <label><i class="fas fa-coins"></i> عدد العملات</label>
+                    <input type="number" id="editProductCoins" min="0">
+                </div>
+                
+                <div class="form-group">
+                    <label><i class="fas fa-clock"></i> وقت التسليم</label>
+                    <input type="text" id="editProductDeliveryTime">
+                </div>
+                
+                <div class="form-group">
+                    <label><i class="fas fa-box"></i> المخزون</label>
+                    <input type="text" id="editProductStock">
+                </div>
+                
+                <div class="form-group">
+                    <label><i class="fas fa-align-left"></i> الوصف</label>
+                    <textarea id="editProductDescription" rows="3"></textarea>
+                </div>
+                
+                <div class="form-group checkbox-group">
+                    <input type="checkbox" id="editProductFeatured">
+                    <label for="editProductFeatured">منتج مميز</label>
+                </div>
+                
+                <button type="button" class="btn btn-primary btn-block" onclick="updateProduct()">
+                    <i class="fas fa-save"></i>
+                    حفظ التغييرات
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+
+    <!-- نافذة إشعار -->
+    <div class="notification" id="adminNotification">
+        <span id="adminNotificationMessage">هذا إشعار تجريبي</span>
+    </div>
+
+    <!-- مكتبة Chart.js للرسوم البيانية -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <!-- ملف الإدارة -->
+    <script src="admin.js"></script>
+</body>
+</html>
+
